@@ -652,22 +652,36 @@
     function loadEntityOptions() {
         const type = document.getElementById('entityType').value;
         const sel = document.getElementById('entityId');
+
+        // Reuse the same destroy helper as new_report.html, so Select2 rebuilds cleanly
+        if (typeof window.destroySelect2 === 'function') {
+            window.destroySelect2('#entityId');
+        }
+
         if (!type) {
             sel.innerHTML = '<option value="">Select Entity Type First</option>';
             sel.disabled = true;
             return;
         }
+
         let opts = type === 'school' ? '<option value="">-- Select School --</option>' : '<option value="">-- Select Unit --</option>';
+
         if (type === 'school') {
-            schoolsList.forEach(s => { opts += `<option value="${s.id}">${escapeHtml(s.name)}</option>`; });
+            schoolsList.forEach(s => {
+                const safeName = escapeHtml(s.name);
+                opts += `<option value="${s.id}" data-plain-name="${safeName}">${safeName}</option>`;
+            });
         } else {
             departmentsList.forEach(d => {
                 const unitName = d.unit_name || d.name || 'Unnamed';
                 const deptName = (d.name && d.name !== unitName) ? d.name : '';
                 const fallback = deptName ? `${unitName} — ${deptName}` : unitName;
-                opts += `<option value="${d.id}" data-unit-name="${escapeHtml(unitName)}" data-dept-name="${escapeHtml(deptName)}">${escapeHtml(fallback)}</option>`;
+                const safeUnit = escapeHtml(unitName);
+                const safeDept = escapeHtml(deptName);
+                opts += `<option value="${d.id}" data-unit-name="${safeUnit}" data-dept-name="${safeDept}" data-plain-name="${safeUnit}">${escapeHtml(fallback)}</option>`;
             });
         }
+
         sel.innerHTML = opts;
         sel.disabled = false;
 
@@ -967,7 +981,12 @@
             document.getElementById('kpiNumber').value = s.kpi_number || '';
             document.getElementById('entityType').value = s.entity_type || '';
             loadEntityOptions();
-            setTimeout(() => { document.getElementById('entityId').value = s.entity_id; }, 50);
+            setTimeout(() => {
+                document.getElementById('entityId').value = s.entity_id;
+                if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
+                    try { jQuery('#entityId').trigger('change'); } catch (e) {}
+                }
+            }, 60);
             document.getElementById('problemType').value = s.problem_type || '';
             document.getElementById('assignedTo').value = s.assigned_to || '';
             document.getElementById('dueDate').value = s.due_date || '';
