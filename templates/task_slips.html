@@ -686,6 +686,17 @@
         } catch (e) { console.error(e); }
     }
 
+    function setEntityDropdownState(disabled) {
+        const el = document.getElementById('entityId');
+        if (!el) return;
+        el.disabled = disabled;
+        if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
+            try {
+                jQuery('#entityId').prop('disabled', disabled);
+            } catch (e) { /* ignore */ }
+        }
+    }
+
     async function loadEntityOptions() {
         const type = document.getElementById('entityType').value;
         const sel = document.getElementById('entityId');
@@ -697,11 +708,18 @@
 
         if (!type) {
             sel.innerHTML = '<option value="">Select Entity Type First</option>';
-            sel.disabled = true;
+            setEntityDropdownState(true);
             if (typeof window.initEntitySelect2 === 'function') {
                 window.initEntitySelect2('#entityId');
             }
             return;
+        }
+
+        // Fetch if lists are empty (fixes the empty dropdown bug)
+        if (type === 'school') {
+            if (schoolsList.length === 0) await loadSchoolsAndDepartments();
+        } else if (type === 'department') {
+            if (departmentsList.length === 0) await loadSchoolsAndDepartments();
         }
 
         let opts = type === 'school' ? '<option value="">-- Select School --</option>' : '<option value="">-- Select Unit --</option>';
@@ -739,7 +757,7 @@
         }
 
         sel.innerHTML = opts;
-        sel.disabled = false;
+        setEntityDropdownState(false);
 
         // Re-initialize Select2 with the exact same helper used in New Report
         if (typeof window.initEntitySelect2 === 'function') {
@@ -827,7 +845,6 @@
             return;
         }
 
-        // Split into pending (no report yet) vs received (report submitted)
         const pending = slips.filter(s => !s.has_report);
         const received = slips.filter(s => s.has_report);
 
@@ -985,7 +1002,7 @@
         document.getElementById('kpiNumber').value = '';
         document.getElementById('entityType').value = '';
         document.getElementById('entityId').innerHTML = '<option value="">Select Entity Type First</option>';
-        document.getElementById('entityId').disabled = true;
+        setEntityDropdownState(true);
         document.getElementById('problemType').value = '';
         document.getElementById('assignedTo').value = '';
         document.getElementById('dueDate').value = '';
