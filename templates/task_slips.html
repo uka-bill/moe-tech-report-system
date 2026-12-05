@@ -542,11 +542,6 @@
         return div.innerHTML;
     }
 
-    function escapeAttr(text) {
-        if (!text) return '';
-        return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
     function getEntityDisplayHtml(slip) {
         const isDept = slip.entity_type === 'department';
         const unitName = slip.entity_unit_name || '';
@@ -654,53 +649,25 @@
         } catch (e) { console.error(e); }
     }
 
-    async function loadEntityOptions() {
+    function loadEntityOptions() {
         const type = document.getElementById('entityType').value;
         const sel = document.getElementById('entityId');
-
-        if (typeof window.destroySelect2 === 'function') {
-            window.destroySelect2('#entityId');
-        }
-
         if (!type) {
             sel.innerHTML = '<option value="">Select Entity Type First</option>';
             sel.disabled = true;
             return;
         }
-
-        // Wait for lists to load if they are empty (prevents the "-" bug)
-        if (type === 'school' && schoolsList.length === 0) {
-            sel.innerHTML = '<option value="">Loading schools...</option>';
-            await loadSchoolsAndDepartments();
-        } else if (type === 'department' && departmentsList.length === 0) {
-            sel.innerHTML = '<option value="">Loading departments...</option>';
-            await loadSchoolsAndDepartments();
-        }
-
         let opts = type === 'school' ? '<option value="">-- Select School --</option>' : '<option value="">-- Select Unit --</option>';
-
         if (type === 'school') {
-            schoolsList.forEach(s => {
-                const safeName = escapeAttr(s.name);
-                opts += `<option value="${s.id}" data-plain-name="${safeName}" data-unit-name="${safeName}">${escapeHtml(s.name)}</option>`;
-            });
+            schoolsList.forEach(s => { opts += `<option value="${s.id}">${escapeHtml(s.name)}</option>`; });
         } else {
             departmentsList.forEach(d => {
-                const unitName = d.unit_name || d.name || 'Unnamed';
-                const deptName = (d.name && d.name !== unitName) ? d.name : '';
-                const fallback = deptName ? `${unitName} — ${deptName}` : unitName;
-                const safeUnit = escapeAttr(unitName);
-                const safeDept = escapeAttr(deptName);
-                opts += `<option value="${d.id}" data-unit-name="${safeUnit}" data-dept-name="${safeDept}" data-plain-name="${safeUnit}">${escapeHtml(fallback)}</option>`;
+                const n = d.unit_name || d.name || 'Unnamed';
+                opts += `<option value="${d.id}">${escapeHtml(n)}</option>`;
             });
         }
-
         sel.innerHTML = opts;
         sel.disabled = false;
-
-        if (typeof window.initEntitySelect2 === 'function') {
-            window.initEntitySelect2('#entityId');
-        }
     }
 
     async function loadSlips() {
@@ -783,6 +750,7 @@
             return;
         }
 
+        // Split into pending (no report yet) vs received (report submitted)
         const pending = slips.filter(s => !s.has_report);
         const received = slips.filter(s => s.has_report);
 
@@ -992,13 +960,8 @@
             document.getElementById('complaintNumber').value = s.complaint_number || '';
             document.getElementById('kpiNumber').value = s.kpi_number || '';
             document.getElementById('entityType').value = s.entity_type || '';
-            await loadEntityOptions();
-            setTimeout(() => {
-                document.getElementById('entityId').value = s.entity_id;
-                if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
-                    try { jQuery('#entityId').trigger('change'); } catch (e) {}
-                }
-            }, 60);
+            loadEntityOptions();
+            setTimeout(() => { document.getElementById('entityId').value = s.entity_id; }, 50);
             document.getElementById('problemType').value = s.problem_type || '';
             document.getElementById('assignedTo').value = s.assigned_to || '';
             document.getElementById('dueDate').value = s.due_date || '';
