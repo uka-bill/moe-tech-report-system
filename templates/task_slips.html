@@ -662,12 +662,18 @@
             schoolsList.forEach(s => { opts += `<option value="${s.id}">${escapeHtml(s.name)}</option>`; });
         } else {
             departmentsList.forEach(d => {
-                const n = d.unit_name || d.name || 'Unnamed';
-                opts += `<option value="${d.id}">${escapeHtml(n)}</option>`;
+                const unitName = d.unit_name || d.name || 'Unnamed';
+                const deptName = (d.name && d.name !== unitName) ? d.name : '';
+                const fallback = deptName ? `${unitName} — ${deptName}` : unitName;
+                opts += `<option value="${d.id}" data-unit-name="${escapeHtml(unitName)}" data-dept-name="${escapeHtml(deptName)}">${escapeHtml(fallback)}</option>`;
             });
         }
         sel.innerHTML = opts;
         sel.disabled = false;
+
+        if (typeof window.initEntitySelect2 === 'function') {
+            window.initEntitySelect2('#entityId');
+        }
     }
 
     async function loadSlips() {
