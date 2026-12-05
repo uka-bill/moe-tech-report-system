@@ -291,6 +291,38 @@
         border-left: 4px solid #ffc107; margin: 10px 0;
         font-weight: bold; font-size: 14px;
     }
+
+    /* Select2 Custom Styling (Matching New Report) */
+    .select2-container--default .select2-selection--single {
+        height: 44px; padding: 9px 12px;
+        border: 1px solid #e0e0e0; border-radius: 10px; background: #fff;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 26px; padding-left: 0; color: #212529;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 42px; right: 8px;
+    }
+    .select2-container--default.select2-container--focus .select2-selection--single,
+    .select2-container--default.select2-container--open .select2-selection--single {
+        border-color: #9b59b6;
+        box-shadow: 0 0 0 3px rgba(155, 89, 182, 0.1);
+    }
+    .select2-container--default.select2-container--disabled .select2-selection--single {
+        background: #f4f4f5;
+        cursor: not-allowed;
+    }
+    .select2-results__option strong { font-weight: 600; color: #212529; }
+    .select2-results__option small { color: #95a5a6; font-weight: 400; }
+    .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #9b59b6;
+        color: white;
+    }
+    .select2-container--default .select2-results__option--highlighted[aria-selected] strong,
+    .select2-container--default .select2-results__option--highlighted[aria-selected] small {
+        color: white;
+    }
+    .select2-container .select2-selection--single { height: 44px; }
 </style>
 
 <div class="page-header">
@@ -542,6 +574,11 @@
         return div.innerHTML;
     }
 
+    function escapeAttr(text) {
+        if (!text) return '';
+        return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function getEntityDisplayHtml(slip) {
         const isDept = slip.entity_type === 'department';
         const unitName = slip.entity_unit_name || '';
@@ -649,25 +686,65 @@
         } catch (e) { console.error(e); }
     }
 
-    function loadEntityOptions() {
+    async function loadEntityOptions() {
         const type = document.getElementById('entityType').value;
         const sel = document.getElementById('entityId');
+
+        // Destroy Select2 first so it rebuilds cleanly
+        if (typeof window.destroySelect2 === 'function') {
+            window.destroySelect2('#entityId');
+        }
+
         if (!type) {
             sel.innerHTML = '<option value="">Select Entity Type First</option>';
             sel.disabled = true;
+            if (typeof window.initEntitySelect2 === 'function') {
+                window.initEntitySelect2('#entityId');
+            }
             return;
         }
+
         let opts = type === 'school' ? '<option value="">-- Select School --</option>' : '<option value="">-- Select Unit --</option>';
+
         if (type === 'school') {
-            schoolsList.forEach(s => { opts += `<option value="${s.id}">${escapeHtml(s.name)}</option>`; });
+            schoolsList.forEach(s => {
+                const safeName = escapeAttr(s.name);
+                opts += `<option value="${s.id}" data-plain-name="${safeName}">${escapeHtml(s.name)}</option>`;
+            });
         } else {
             departmentsList.forEach(d => {
-                const n = d.unit_name || d.name || 'Unnamed';
-                opts += `<option value="${d.id}">${escapeHtml(n)}</option>`;
+                let deptName = d.name || d.department_name || '';
+                let unitName = d.unit_name || d.entity_unit_name || d.name || 'Unnamed Unit';
+
+                // If unit name equals department name, don't show both
+                if (unitName === deptName) {
+                    deptName = '';
+                }
+
+                // Handle cases where the department name is inside the unit name with a slash
+                if (!deptName && unitName.includes('/')) {
+                    const parts = unitName.split('/');
+                    if (parts.length >= 2) {
+                        deptName = parts[0].trim();
+                        unitName = parts.slice(1).join('/').trim();
+                    }
+                }
+
+                const fallback = (deptName && deptName !== unitName) ? `${unitName} — ${deptName}` : unitName;
+                const safeUnit = escapeAttr(unitName);
+                const safeDept = escapeAttr(deptName);
+                
+                opts += `<option value="${d.id}" data-unit-name="${safeUnit}" data-dept-name="${safeDept}" data-plain-name="${safeUnit}">${escapeHtml(fallback)}</option>`;
             });
         }
+
         sel.innerHTML = opts;
         sel.disabled = false;
+
+        // Re-initialize Select2 with the exact same helper used in New Report
+        if (typeof window.initEntitySelect2 === 'function') {
+            window.initEntitySelect2('#entityId');
+        }
     }
 
     async function loadSlips() {
@@ -960,8 +1037,16 @@
             document.getElementById('complaintNumber').value = s.complaint_number || '';
             document.getElementById('kpiNumber').value = s.kpi_number || '';
             document.getElementById('entityType').value = s.entity_type || '';
-            loadEntityOptions();
-            setTimeout(() => { document.getElementById('entityId').value = s.entity_id; }, 50);
+            
+            await loadEntityOptions();
+            
+            setTimeout(() => { 
+                document.getElementById('entityId').value = s.entity_id; 
+                if (typeof jQuery !== 'undefined' && jQuery.fn.select2) {
+                    try { jQuery('#entityId').trigger('change'); } catch(e) {}
+                }
+            }, 60);
+
             document.getElementById('problemType').value = s.problem_type || '';
             document.getElementById('assignedTo').value = s.assigned_to || '';
             document.getElementById('dueDate').value = s.due_date || '';
