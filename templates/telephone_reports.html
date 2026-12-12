@@ -452,7 +452,7 @@
 
 <iframe id="printIframe" style="position:absolute;width:0;height:0;border:0;visibility:hidden"></iframe>
 
-<!-- View Report Modal — NO Acknowledge button -->
+<!-- View Report Modal -->
 <div class="modal fade" id="reportModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
@@ -466,9 +466,43 @@
             <div class="modal-body" id="modalBody" style="max-height: 70vh; overflow-y: auto;">Loading...</div>
             <div class="modal-footer py-2">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                <!-- ADDED ACKNOWLEDGE BUTTON -->
+                <button type="button" class="btn btn-success btn-sm" id="acknowledgeBtn" onclick="openAcknowledgeModal()" style="display: none;">
+                    <i class="bi bi-check-circle"></i> Acknowledge
+                </button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="printReport()">Print</button>
                 <button type="button" class="btn btn-warning btn-sm" onclick="editReport()" id="editBtn">Edit</button>
                 <button type="button" class="btn btn-danger btn-sm" onclick="deleteReport()" id="deleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acknowledge Report Modal -->
+<div class="modal fade" id="acknowledgeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header-custom" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                <h5 class="modal-title"><i class="bi bi-check-circle"></i> Acknowledge Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="acknowledgeReportId">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Acknowledgment Status *</label>
+                    <select class="form-select" id="acknowledgmentStatus">
+                        <option value="done_reviewed">✅ Done / Reviewed</option>
+                        <option value="need_further_action">⚠️ Need Further Action</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Team Leader Notes</label>
+                    <textarea class="form-control" id="teamLeaderNotes" rows="3" placeholder="Add your comments here..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="submitAcknowledgment()">Submit Acknowledgment</button>
             </div>
         </div>
     </div>
@@ -568,7 +602,6 @@
         return div.innerHTML;
     }
 
-    // NEW: two-line entity display for departments
     function getEntityDisplayHtml(report) {
         const isDept = report.entity_type === 'department';
         const unitName = report.entity_unit_name || '';
@@ -605,7 +638,7 @@
 
     function checkUserRole() {
         currentUser = window.getCurrentUser();
-        isTeamLeader = currentUser && currentUser.isAuthorized === true;
+        isTeamLeader = currentUser && (currentUser.isAuthorized === true || currentUser.isAuthorized === 'true');
         currentTechnicianId = currentUser ? currentUser.id : null;
     }
 
@@ -817,10 +850,22 @@
                 displayReportModal();
                 const editBtn = document.getElementById('editBtn');
                 const deleteBtn = document.getElementById('deleteBtn');
+                const ackBtn = document.getElementById('acknowledgeBtn');
+                
                 const isCreator = currentReport.technician_id == currentTechnicianId;
                 const canEditDelete = isCreator && !currentReport.team_leader_acknowledged;
+                
                 if (editBtn) editBtn.style.display = canEditDelete ? 'inline-block' : 'none';
                 if (deleteBtn) deleteBtn.style.display = canEditDelete ? 'inline-block' : 'none';
+                
+                if (ackBtn) {
+                    if (isTeamLeader && !currentReport.team_leader_acknowledged) {
+                        ackBtn.style.display = 'inline-block';
+                    } else {
+                        ackBtn.style.display = 'none';
+                    }
+                }
+
                 if (isModalExpanded) {
                     const modalDialog = document.querySelector('#reportModal .modal-dialog');
                     const expandBtn = document.getElementById('expandModalBtn');
@@ -914,6 +959,48 @@
         `;
         document.getElementById('modalBody').innerHTML = html;
     }
+
+    // === NEW ACKNOWLEDGE FUNCTIONS ===
+    function openAcknowledgeModal() {
+        if (!currentReportId) return;
+        document.getElementById('acknowledgeReportId').value = currentReportId;
+        document.getElementById('acknowledgmentStatus').value = 'done_reviewed';
+        document.getElementById('teamLeaderNotes').value = '';
+        bootstrap.Modal.getInstance(document.getElementById('reportModal')).hide();
+        new bootstrap.Modal(document.getElementById('acknowledgeModal')).show();
+    }
+
+    async function submitAcknowledgment() {
+        const reportId = document.getElementById('acknowledgeReportId').value;
+        const status = document.getElementById('acknowledgmentStatus').value;
+        const notes = document.getElementById('teamLeaderNotes').value;
+        const user = window.getCurrentUser();
+        if (!reportId || !user) return;
+
+        try {
+            const response = await fetch(`/api/technical-reports/${reportId}/acknowledge`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    team_leader_id: parseInt(user.id),
+                    acknowledgment_status: status,
+                    team_leader_notes: notes
+                })
+            });
+            const result = await response.json();
+            if (result.success) {
+                if (window.showToast) window.showToast('✅ Report acknowledged successfully!', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('acknowledgeModal')).hide();
+                loadReports();
+            } else {
+                if (window.showToast) window.showToast(result.error || 'Failed to acknowledge', 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            if (window.showToast) window.showToast('Error acknowledging report', 'error');
+        }
+    }
+    // =================================
 
     function showAddCommentModal() {
         document.getElementById('newComment').value = '';
