@@ -377,6 +377,28 @@
         margin-bottom: 8px;
     }
 
+    /* ============ STATUS SEPARATOR ============ */
+    .status-separator-row td {
+        padding: 10px !important;
+        text-align: center;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 1px;
+        border-top: 2px solid #ccc !important;
+        border-bottom: 2px solid #ccc !important;
+        background: #f8f9fa;
+    }
+    .status-separator-row.separator-ack td {
+        background: #e8f5e9 !important;
+        color: #2e7d32;
+        border-color: #81c784 !important;
+    }
+    .status-separator-row.separator-pending td {
+        background: #fff3cd !important;
+        color: #856404;
+        border-color: #ffc107 !important;
+    }
+
     @media (max-width: 768px) {
         .col-id { width: 35px; min-width: 35px; }
         .col-type { width: 60px; min-width: 50px; }
@@ -400,6 +422,7 @@
         .priority-high, .priority-medium, .priority-low { font-size: 9px; }
         .entity-badge { font-size: 8px; padding: 1px 5px; }
         .text-wrap-cell { font-size: 10px; max-height: 40px; }
+        .status-separator-row td { font-size: 10px; padding: 6px !important; }
     }
 </style>
 
@@ -504,6 +527,40 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <!-- ACKNOWLEDGE BUTTON ADDED HERE -->
+                <button type="button" class="btn btn-success" id="acknowledgeBtn" onclick="openAcknowledgeModal()" style="display: none;">
+                    <i class="bi bi-check-circle"></i> Acknowledge Report
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acknowledge Report Modal -->
+<div class="modal fade" id="acknowledgeModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header-custom" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                <h5 class="modal-title"><i class="bi bi-check-circle"></i> Acknowledge Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="acknowledgeReportId">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Acknowledgment Status *</label>
+                    <select class="form-select" id="acknowledgmentStatus">
+                        <option value="done_reviewed">✅ Done / Reviewed</option>
+                        <option value="need_further_action">⚠️ Need Further Action</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Team Leader Notes</label>
+                    <textarea class="form-control" id="teamLeaderNotes" rows="3" placeholder="Add your comments here..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitAcknowledgment()">Submit Acknowledgment</button>
             </div>
         </div>
     </div>
@@ -697,7 +754,6 @@
         return escapeHtml(text.substring(0, maxLength)) + '...';
     }
 
-    // NEW: two-line entity display for departments
     function getEntityDisplayHtml(report) {
         const isDept = report.entity_type === 'department';
         const unitName = report.entity_unit_name || '';
@@ -852,8 +908,30 @@
             return;
         }
 
-        tbody.innerHTML = reports.map((report, index) => {
+        let htmlString = '';
+        let previousStatus = null;
+
+        reports.forEach((report, index) => {
             const rowNumber = reports.length - index;
+            const isAcknowledged = report.team_leader_acknowledged;
+            
+            // --- INSERT SEPARATOR LINE HERE ---
+            if (previousStatus !== null && previousStatus !== isAcknowledged) {
+                const label = isAcknowledged ? '✅ Acknowledged Reports' : '⏳ Pending Reports';
+                const colorClass = isAcknowledged ? 'separator-ack' : 'separator-pending';
+                htmlString += `
+                    <tr class="status-separator-row ${colorClass}">
+                        <td colspan="11">
+                            <div class="separator-content">
+                                <span>${label}</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
+            previousStatus = isAcknowledged;
+            // ----------------------------------
+
             const statusBadge = getStatusBadge(report);
             const ackBadge = getAcknowledgmentBadge(report);
             const priorityIndicator = getPriorityIndicator(report.priority);
@@ -870,7 +948,7 @@
                 parseInt(currentUser.id) === report.technician_id
             );
 
-            return `
+            htmlString += `
                 <tr data-id="${report.id}">
                     <td class="col-id text-center"><strong>${rowNumber}</strong></td>
                     <td class="col-type"><span class="type-icon">${typeIcon}</span></td>
@@ -913,7 +991,9 @@
                     </td>
                 </tr>
             `;
-        }).join('');
+        });
+
+        tbody.innerHTML = htmlString;
     }
 
     function applyFilters() {
@@ -935,9 +1015,25 @@
             return;
         }
 
+        // Set currentReportId for the acknowledge modal
+        currentReportId = id;
+
         const modalBody = document.getElementById('viewReportBody');
         const techName = getTechnicianName(report.technician_id);
         const isAcknowledged = report.team_leader_acknowledged;
+
+        // Handle Acknowledge Button Visibility
+        const ackBtn = document.getElementById('acknowledgeBtn');
+        if (ackBtn) {
+            const currentUser = window.getCurrentUser();
+            const isTeamLeader = currentUser && (currentUser.isAuthorized === true || currentUser.isAuthorized === 'true');
+            
+            if (isTeamLeader && !isAcknowledged) {
+                ackBtn.style.display = 'inline-block';
+            } else {
+                ackBtn.style.display = 'none';
+            }
+        }
 
         let acknowledgmentHtml = '';
         if (isAcknowledged) {
@@ -1061,6 +1157,51 @@
 
         new bootstrap.Modal(document.getElementById('viewReportModal')).show();
     }
+
+    // === NEW ACKNOWLEDGE FUNCTIONS ===
+    function openAcknowledgeModal() {
+        if (!currentReportId) return;
+        document.getElementById('acknowledgeReportId').value = currentReportId;
+        document.getElementById('acknowledgmentStatus').value = 'done_reviewed';
+        document.getElementById('teamLeaderNotes').value = '';
+        
+        // Hide view modal and show acknowledge modal
+        bootstrap.Modal.getInstance(document.getElementById('viewReportModal')).hide();
+        new bootstrap.Modal(document.getElementById('acknowledgeModal')).show();
+    }
+
+    async function submitAcknowledgment() {
+        const reportId = document.getElementById('acknowledgeReportId').value;
+        const status = document.getElementById('acknowledgmentStatus').value;
+        const notes = document.getElementById('teamLeaderNotes').value;
+        const user = window.getCurrentUser();
+
+        if (!reportId || !user) return;
+
+        try {
+            const response = await fetch(`/api/technical-reports/${reportId}/acknowledge`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    team_leader_id: parseInt(user.id),
+                    acknowledgment_status: status,
+                    team_leader_notes: notes
+                })
+            });
+            const result = await response.json();
+            if (result.success) {
+                if (window.showToast) window.showToast('✅ Report acknowledged successfully!', 'success');
+                bootstrap.Modal.getInstance(document.getElementById('acknowledgeModal')).hide();
+                loadReports(); // Refresh the table
+            } else {
+                if (window.showToast) window.showToast(result.error || 'Failed to acknowledge', 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            if (window.showToast) window.showToast('Error acknowledging report', 'error');
+        }
+    }
+    // =================================
 
     function editReport(id) {
         const report = allReports.find(r => r.id === id);
