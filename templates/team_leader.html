@@ -857,7 +857,6 @@
         return div.innerHTML;
     }
 
-    // NEW: two-line entity display for departments
     function getEntityDisplayHtml(report) {
         const isDept = report.entity_type === 'department';
         const unitName = report.entity_unit_name || '';
@@ -951,13 +950,16 @@
         }
     }
 
+    // ==========================================
+    // UPDATED: Handles both boolean true and string "true"
+    // ==========================================
     function checkAuthorization() {
         const user = window.getCurrentUser();
         console.log('Team Leader - Current User from localStorage:', user);
 
         if (user && user.id) {
-            isAuthorizedUser = user.isAuthorized === true;
-            isAssistantLeader = user.isAssistantLeader === true;
+            isAuthorizedUser = (user.isAuthorized === true || user.isAuthorized === 'true');
+            isAssistantLeader = (user.isAssistantLeader === true || user.isAssistantLeader === 'true');
 
             const authStatus = document.getElementById('authStatus');
             if (isAuthorizedUser) {
