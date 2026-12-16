@@ -106,7 +106,10 @@
     .reports-table tr:hover td {
         background: linear-gradient(135deg, #f8f5fc 0%, #f3e5f5 100%);
     }
-    .col-id { width: 45px; min-width: 45px; max-width: 45px; }
+
+    /* NEW two-column layout */
+    .col-table-no { width: 45px; min-width: 45px; max-width: 45px; }
+    .col-report-no { width: 70px; min-width: 70px; max-width: 70px; }
     .col-entity { width: 220px; min-width: 180px; max-width: 300px; }
     .col-ref-number { width: 80px; min-width: 70px; max-width: 100px; }
     .col-ref-date { width: 70px; min-width: 60px; max-width: 85px; }
@@ -464,7 +467,8 @@
     .slip-service-telephone { background: #e8f5e9; color: #388e3c; }
 
     @media (max-width: 768px) {
-        .col-id { width: 35px; min-width: 35px; }
+        .col-table-no { width: 35px; min-width: 35px; }
+        .col-report-no { width: 50px; min-width: 50px; }
         .col-entity { width: 140px; min-width: 100px; }
         .col-ref-number { width: 60px; min-width: 50px; }
         .col-ref-date { width: 50px; min-width: 45px; }
@@ -927,7 +931,8 @@
                     <table class="reports-table">
                         <thead>
                             <tr>
-                                <th class="col-id">#</th>
+                                <th class="col-table-no">Table #</th>
+                                <th class="col-report-no">Report No.</th>
                                 <th class="col-entity">Entity / Unit Name</th>
                                 <th class="col-ref-number">Reference #</th>
                                 <th class="col-ref-date">Ref Date</th>
@@ -942,7 +947,8 @@
                         <tbody>`;
 
             reportList.forEach((report, index) => {
-                const rowNumber = totalReports - index;
+                // Table # : Option A (top newest = highest N, bottom oldest = 1)
+                const tableNumber = totalReports - index;
                 const priorityClass = `priority-${report.priority}`;
                 const priorityIcon = report.priority === 'high' ? '🔴' : (report.priority === 'medium' ? '🟡' : '🟢');
                 const isAcknowledged = report.team_leader_acknowledged;
@@ -953,7 +959,8 @@
 
                 tableHtml += `
                     <tr onclick="openReportDetail(${report.id})" data-id="${report.id}">
-                        <td class="col-id"><span class="report-id-link">#${rowNumber}</span>${isChecked ? ' <span class="checked-badge"><i class="bi bi-eye"></i></span>' : ''}</td>
+                        <td class="col-table-no"><strong>${tableNumber}</strong></td>
+                        <td class="col-report-no"><span class="report-id-link">#${report.id}</span>${isChecked ? ' <span class="checked-badge"><i class="bi bi-eye"></i></span>' : ''}</td>
                         <td class="col-entity entity-name" title="${escapeHtml(report.entity_name || report.entity_type)}">${getEntityDisplayHtml(report)}</td>
                         <td class="col-ref-number reference-number-cell" title="${escapeHtml(report.reference_number || '-')}">${escapeHtml(report.reference_number || '-')}</td>
                         <td class="col-ref-date reference-date-cell" title="${escapeHtml(report.reference_date || '-')}">${escapeHtml(report.reference_date || '-')}</td>
