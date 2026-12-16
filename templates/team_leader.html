@@ -950,9 +950,6 @@
         }
     }
 
-    // ==========================================
-    // UPDATED: Handles both boolean true and string "true"
-    // ==========================================
     function checkAuthorization() {
         const user = window.getCurrentUser();
         console.log('Team Leader - Current User from localStorage:', user);
@@ -1618,6 +1615,70 @@
         }
     }
 
+    function generatePrintSlipPage(report) {
+        if (!report.slip_id) return '';
+        const svcMap = { water: 'Water', electricity: 'Electricity', telephone: 'Telephone' };
+        const serviceText = svcMap[report.slip_service] || svcMap[report.problem_type] || report.problem_type || '-';
+        const statusMap = {
+            issued: 'Issued',
+            accepted: 'Accepted',
+            in_progress: 'In Progress',
+            completed: 'Completed',
+            cancelled: 'Cancelled'
+        };
+        const statusLabel = statusMap[report.slip_status] || report.slip_status || '-';
+        const technicianName = cleanText(getTechnicianName(report.technician_id));
+        const issuerName = cleanText(report.slip_issued_by_name || '-');
+        const entityName = cleanText(report.entity_name || report.entity_type || '');
+        const entityUnitName = cleanText(report.entity_unit_name || '');
+        const isDept = report.entity_type === 'department';
+        const hasUnitName = isDept && entityUnitName && entityName && entityUnitName !== entityName;
+
+        return `
+            <div style="page-break-before: always; break-before: page; margin-top: 20px;">
+                <div class="header">
+                    <h2>UNIT KEMUDAHAN ASAS (UKA)</h2>
+                    <h2>Ministry of Education, Brunei Darussalam</h2>
+                    <h4 style="margin: 4px 0; font-weight: normal;">Department of Administration and Services</h4>
+                    <h1>TASK ASSIGNMENT SLIP</h1>
+                    <div class="divider"></div><div class="sub-divider"></div>
+                </div>
+
+                <div class="report-id">
+                    <div><strong>Slip Number:</strong> ${escapeHtml(report.slip_number || '')}</div>
+                    <div><strong>Date Issued:</strong> ${formatDateOnly(report.slip_issue_date || report.created_at)}</div>
+                </div>
+
+                <table>
+                    <tr><th>Reference Number</th><td>${escapeHtml(report.slip_complaint_number || '-')}</td></tr>
+                    <tr><th>KPI Number</th><td>${escapeHtml(report.slip_kpi_number || '-')}</td></tr>
+                    <tr><th>Location</th><td>${escapeHtml(hasUnitName ? entityUnitName : entityName)}${hasUnitName ? '<br><span style="font-size:9pt;color:#555;">' + escapeHtml(entityName) + '</span>' : ''} (${report.entity_type === 'school' ? 'School' : 'Department'})</td></tr>
+                    <tr><th>Service Type</th><td>${escapeHtml(serviceText)}</td></tr>
+                    <tr><th>Assigned To</th><td>${escapeHtml(technicianName)}</td></tr>
+                    <tr><th>Issued By</th><td>${escapeHtml(issuerName)}</td></tr>
+                    ${report.slip_due_date ? `<tr><th>Due Date</th><td>${formatDateOnly(report.slip_due_date)}</td></tr>` : ''}
+                    <tr><th>Status</th><td>${escapeHtml(statusLabel)}</td></tr>
+                    ${report.slip_notes ? `<tr><th>Notes</th><td style="white-space:pre-wrap;">${escapeHtml(report.slip_notes)}</td></tr>` : ''}
+                </table>
+
+                <div class="signatures">
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div><strong>Technician's Signature</strong></div>
+                        <div>Name: ${escapeHtml(technicianName)}</div>
+                        <div>Date: ${formatDateOnly(new Date())}</div>
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div><strong>Team Leader's Signature</strong></div>
+                        <div>Name: ${escapeHtml(issuerName)}</div>
+                        <div>Date: ${formatDateOnly(report.slip_issue_date || report.created_at)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
     function generatePrintHTML(report) {
         const displayNumber = globalRankMap[report.id] || report.id;
         const reportTypeIcon = report.report_type === 'water' ? '💧' : report.report_type === 'electricity' ? '⚡' : '📞';
@@ -1769,6 +1830,8 @@
                     <p>This is an official technical report from Unit Kemudahan Asas, Ministry of Education, Brunei Darussalam.</p>
                     <p>Printed on: ${currentDate}</p>
                 </div>
+
+                ${generatePrintSlipPage(report)}
             </div>
             <script>
                 window.onload = function() { window.print(); setTimeout(function() { window.close(); }, 1000); };
