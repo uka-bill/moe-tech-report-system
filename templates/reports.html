@@ -83,7 +83,9 @@
     .table-container .table tbody tr:last-child td { border-bottom: none; }
     .table-responsive { overflow-x: auto; }
 
-    .col-id { width: 45px; min-width: 45px; max-width: 45px; }
+    /* NEW two-column layout */
+    .col-table-no { width: 45px; min-width: 45px; max-width: 45px; }
+    .col-report-no { width: 70px; min-width: 70px; max-width: 70px; }
     .col-type { width: 80px; min-width: 70px; max-width: 100px; }
     .col-location { width: 220px; min-width: 180px; max-width: 300px; }
     .col-problem { width: 120px; min-width: 100px; max-width: 160px; }
@@ -94,6 +96,15 @@
     .col-status { width: 130px; min-width: 110px; max-width: 160px; }
     .col-date { width: 130px; min-width: 110px; max-width: 160px; }
     .col-actions { width: 80px; min-width: 70px; max-width: 100px; }
+
+    .report-id-link {
+        font-weight: 600;
+        color: #9b59b6;
+        text-decoration: none;
+        font-size: 11px;
+        cursor: pointer;
+    }
+    .report-id-link:hover { text-decoration: underline; }
 
     .status-badge {
         padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 600;
@@ -191,12 +202,12 @@
     .empty-state i { font-size: 40px; margin-bottom: 15px; opacity: 0.5; }
     .empty-state h5 { color: #2c3e50; margin-bottom: 8px; }
 
-    /* ============ STATUS GROUP HEADERS ============ */
+    /* ============ STATUS BOUNDARY SEPARATOR ============ */
     .status-separator-row td {
-        padding: 12px 16px !important;
+        padding: 10px 16px !important;
         text-align: left;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 12px;
         letter-spacing: 0.5px;
         border-top: 2px solid #ccc !important;
         border-bottom: 2px solid #ccc !important;
@@ -217,13 +228,6 @@
         display: flex;
         align-items: center;
         gap: 8px;
-    }
-    .status-separator-row .group-count {
-        background: rgba(255,255,255,0.75);
-        padding: 2px 10px;
-        border-radius: 20px;
-        font-size: 11px;
-        font-weight: 700;
     }
 
     /* ============ TASK SLIP TAB ============ */
@@ -269,7 +273,8 @@
     .slip-service-telephone { background: #e8f5e9; color: #388e3c; }
 
     @media (max-width: 768px) {
-        .col-id { width: 35px; min-width: 35px; }
+        .col-table-no { width: 35px; min-width: 35px; }
+        .col-report-no { width: 50px; min-width: 50px; }
         .col-type { width: 60px; min-width: 50px; }
         .col-location { width: 140px; min-width: 100px; }
         .col-problem { width: 80px; min-width: 60px; }
@@ -357,7 +362,8 @@
         <table class="table table-striped table-hover" id="reportsTable">
             <thead>
                 <tr>
-                    <th class="col-id text-center">#</th>
+                    <th class="col-table-no text-center">Table #</th>
+                    <th class="col-report-no text-center">Report No.</th>
                     <th class="col-type">Type</th>
                     <th class="col-location">Location</th>
                     <th class="col-problem">Problem</th>
@@ -372,7 +378,7 @@
             </thead>
             <tbody id="reportsTableBody">
                 <tr>
-                    <td colspan="11" class="text-center py-4">
+                    <td colspan="12" class="text-center py-4">
                         <div class="loading-spinner"></div> Loading reports...
                     </td>
                 </tr>
@@ -716,7 +722,7 @@
 
     async function loadReports() {
         const tbody = document.getElementById('reportsTableBody');
-        tbody.innerHTML = '<tr><td colspan="11" class="text-center py-4"><div class="loading-spinner"></div> Loading reports...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" class="text-center py-4"><div class="loading-spinner"></div> Loading reports...</td></tr>';
 
         try {
             const params = new URLSearchParams();
@@ -759,7 +765,7 @@
             console.error('Error loading reports:', error);
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="11" class="text-center py-4 text-danger">
+                    <td colspan="12" class="text-center py-4 text-danger">
                         <i class="bi bi-exclamation-circle"></i> Error loading reports
                         <br><button class="btn-primary-custom btn-sm mt-2" onclick="loadReports()">Retry</button>
                     </td>
@@ -768,8 +774,8 @@
         }
     }
 
-    // Build one table row for a report
-    function buildReportRow(report, rowNumber) {
+    // Build one table row for a report — two columns: Table # (running) and Report No. (DB ID)
+    function buildReportRow(report, tableNumber) {
         const statusBadge = getStatusBadge(report);
         const ackBadge = getAcknowledgmentBadge(report);
         const priorityIndicator = getPriorityIndicator(report.priority);
@@ -788,7 +794,8 @@
 
         return `
             <tr data-id="${report.id}">
-                <td class="col-id text-center"><strong>${rowNumber}</strong></td>
+                <td class="col-table-no text-center"><strong>${tableNumber}</strong></td>
+                <td class="col-report-no text-center"><span class="report-id-link" onclick="viewReport(${report.id})" title="Open report #${report.id}">#${report.id}</span></td>
                 <td class="col-type"><span class="type-icon">${typeIcon}</span></td>
                 <td class="col-location">
                     <span class="text-truncate-custom" title="${escapeHtml(locationName)}">${locationHtml}</span>
@@ -837,7 +844,7 @@
         if (!reports || reports.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="11">
+                    <td colspan="12">
                         <div class="empty-state">
                             <i class="bi bi-inbox"></i>
                             <h5>No reports found</h5>
@@ -849,50 +856,36 @@
             return;
         }
 
-        // Split into two groups and sort each newest → oldest
-        const pending = reports
-            .filter(r => !r.team_leader_acknowledged)
-            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-        const acknowledged = reports
-            .filter(r => r.team_leader_acknowledged)
-            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
+        // Original date order (newest → oldest) preserved from backend.
+        // Insert separator row whenever the acknowledgment status changes between adjacent rows.
+        // Table # = Option A (top newest = highest N, bottom oldest = 1).
+        const totalReports = reports.length;
+        let reportIndex = 0;
         let htmlString = '';
+        let previousStatus = undefined;
 
-        // ============ PENDING GROUP (top) ============
-        if (pending.length > 0) {
-            htmlString += `
-                <tr class="status-separator-row separator-pending">
-                    <td colspan="11">
-                        <div class="separator-content">
-                            <span>⏳ Pending Reports</span>
-                            <span class="group-count">${pending.length}</span>
-                        </div>
-                    </td>
-                </tr>
-            `;
-            pending.forEach((report, index) => {
-                htmlString += buildReportRow(report, index + 1);
-            });
-        }
+        reports.forEach((report) => {
+            const isAcknowledged = report.team_leader_acknowledged === true;
 
-        // ============ ACKNOWLEDGED GROUP (bottom) ============
-        if (acknowledged.length > 0) {
-            htmlString += `
-                <tr class="status-separator-row separator-ack">
-                    <td colspan="11">
-                        <div class="separator-content">
-                            <span>✅ Acknowledged Reports</span>
-                            <span class="group-count">${acknowledged.length}</span>
-                        </div>
-                    </td>
-                </tr>
-            `;
-            acknowledged.forEach((report, index) => {
-                htmlString += buildReportRow(report, index + 1);
-            });
-        }
+            if (previousStatus !== isAcknowledged) {
+                const label = isAcknowledged ? '✅ Acknowledged Reports' : '⏳ Pending Reports';
+                const colorClass = isAcknowledged ? 'separator-ack' : 'separator-pending';
+                htmlString += `
+                    <tr class="status-separator-row ${colorClass}">
+                        <td colspan="12">
+                            <div class="separator-content">
+                                <span>${label}</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                previousStatus = isAcknowledged;
+            }
+
+            const tableNumber = totalReports - reportIndex;
+            htmlString += buildReportRow(report, tableNumber);
+            reportIndex++;
+        });
 
         tbody.innerHTML = htmlString;
     }
