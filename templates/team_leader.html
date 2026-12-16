@@ -137,13 +137,16 @@
     .reports-table tr:hover td {
         background: linear-gradient(135deg, #f8f5fc 0%, #f3e5f5 100%);
     }
-    .col-id { width: 45px; min-width: 45px; max-width: 45px; }
-    .col-entity { width: 220px; min-width: 180px; max-width: 300px; }
-    .col-problem { width: 150px; min-width: 120px; max-width: 220px; }
+
+    /* NEW two-column layout */
+    .col-table-no { width: 45px; min-width: 45px; max-width: 45px; }
+    .col-report-no { width: 70px; min-width: 70px; max-width: 70px; }
+    .col-entity { width: 200px; min-width: 170px; max-width: 280px; }
+    .col-problem { width: 140px; min-width: 110px; max-width: 200px; }
     .col-priority { width: 60px; min-width: 55px; max-width: 70px; }
     .col-action { width: 100px; min-width: 90px; max-width: 130px; }
-    .col-technician { width: 120px; min-width: 100px; max-width: 150px; }
-    .col-assistant { width: 120px; min-width: 100px; max-width: 150px; }
+    .col-technician { width: 110px; min-width: 90px; max-width: 140px; }
+    .col-assistant { width: 110px; min-width: 90px; max-width: 140px; }
     .col-date { width: 75px; min-width: 70px; max-width: 90px; }
     .col-actions { width: 80px; min-width: 70px; max-width: 100px; }
 
@@ -651,19 +654,20 @@
     .slip-service-telephone { background: #e8f5e9; color: #388e3c; }
 
     @media (max-width: 768px) {
-        .col-id { width: 35px; min-width: 35px; }
-        .col-entity { width: 140px; min-width: 100px; }
-        .col-problem { min-width: 80px; }
+        .col-table-no { width: 35px; min-width: 35px; }
+        .col-report-no { width: 50px; min-width: 50px; }
+        .col-entity { width: 120px; min-width: 90px; }
+        .col-problem { min-width: 70px; }
         .col-priority { width: 45px; min-width: 40px; }
         .col-action { width: 80px; min-width: 70px; }
-        .col-technician { width: 80px; min-width: 60px; }
-        .col-assistant { width: 80px; min-width: 60px; }
+        .col-technician { width: 75px; min-width: 55px; }
+        .col-assistant { width: 75px; min-width: 55px; }
         .col-date { width: 60px; min-width: 55px; }
         .col-actions { width: 70px; min-width: 60px; }
         .btn-action { width: 22px; height: 22px; font-size: 9px; }
         .btn-acknowledge { font-size: 8px; padding: 2px 5px; }
         .reports-table th, .reports-table td { padding: 5px 6px; font-size: 10px; }
-        .entity-name, .problem-type { max-width: 80px; }
+        .entity-name, .problem-type { max-width: 70px; }
         .report-tab { padding: 10px 12px; font-size: 12px; }
     }
 </style>
@@ -1051,7 +1055,8 @@
             <table class="reports-table">
                 <thead>
                     <tr>
-                        <th class="col-id">#</th>
+                        <th class="col-table-no">Table #</th>
+                        <th class="col-report-no">Report No.</th>
                         <th class="col-entity">Entity</th>
                         <th class="col-problem">Problem Type</th>
                         <th class="col-priority">Priority</th>
@@ -1064,14 +1069,16 @@
                 </thead>
                 <tbody>
                     ${reports.map((report, index) => {
-                        const rowNumber = totalReports - index;
+                        // Table # : Option A (top newest = highest N, bottom oldest = 1)
+                        const tableNumber = totalReports - index;
                         const priorityIcon = '🔴';
                         const isChecked = report.checked_by_assistant === true;
                         const techName = getTechnicianName(report.technician_id);
 
                         return `
                             <tr style="background: linear-gradient(135deg, #fff3cd 0%, #ffe0b2 100%);" data-id="${report.id}">
-                                <td class="col-id"><span class="report-id-link" onclick="viewReportDetail(${report.id})">#${rowNumber}</span>${isChecked ? ' <span class="checked-badge"><i class="bi bi-eye"></i> Checked</span>' : ''}</td>
+                                <td class="col-table-no"><strong>${tableNumber}</strong></td>
+                                <td class="col-report-no"><span class="report-id-link" onclick="viewReportDetail(${report.id})">#${report.id}</span>${isChecked ? ' <span class="checked-badge"><i class="bi bi-eye"></i> Checked</span>' : ''}</td>
                                 <td class="col-entity entity-name" title="${escapeHtml(report.entity_name || report.entity_type)}" onclick="viewReportDetail(${report.id})">${getEntityDisplayHtml(report)}</td>
                                 <td class="col-problem problem-type" title="${escapeHtml(report.problem_type || '-')}" onclick="viewReportDetail(${report.id})">${escapeHtml(report.problem_type || '-')}</td>
                                 <td class="col-priority priority-high-cell" onclick="viewReportDetail(${report.id})"><span class="priority-icon">${priorityIcon}</span> HIGH</td>
@@ -1124,7 +1131,8 @@
             <table class="reports-table">
                 <thead>
                     <tr>
-                        <th class="col-id">#</th>
+                        <th class="col-table-no">Table #</th>
+                        <th class="col-report-no">Report No.</th>
                         <th class="col-entity">Entity</th>
                         <th class="col-problem">Problem Type</th>
                         <th class="col-priority">Priority</th>
@@ -1137,7 +1145,8 @@
                 </thead>
                 <tbody>
                     ${reports.map((report, index) => {
-                        const rowNumber = totalReports - index;
+                        // Table # : Option A (top newest = highest N, bottom oldest = 1)
+                        const tableNumber = totalReports - index;
                         const priorityClass = report.priority === 'high' ? 'priority-high-cell' : (report.priority === 'medium' ? 'priority-medium-cell' : 'priority-low-cell');
                         const priorityIcon = report.priority === 'high' ? '🔴' : (report.priority === 'medium' ? '🟡' : '🟢');
                         const priorityText = report.priority.toUpperCase();
@@ -1146,7 +1155,8 @@
 
                         return `
                             <tr data-id="${report.id}">
-                                <td class="col-id"><span class="report-id-link" onclick="viewReportDetail(${report.id})">#${rowNumber}</span>${isChecked ? ' <span class="checked-badge"><i class="bi bi-eye"></i> Checked</span>' : ''}</td>
+                                <td class="col-table-no"><strong>${tableNumber}</strong></td>
+                                <td class="col-report-no"><span class="report-id-link" onclick="viewReportDetail(${report.id})">#${report.id}</span>${isChecked ? ' <span class="checked-badge"><i class="bi bi-eye"></i> Checked</span>' : ''}</td>
                                 <td class="col-entity entity-name" title="${escapeHtml(report.entity_name || report.entity_type)}" onclick="viewReportDetail(${report.id})">${getEntityDisplayHtml(report)}</td>
                                 <td class="col-problem problem-type" title="${escapeHtml(report.problem_type || '-')}" onclick="viewReportDetail(${report.id})">${escapeHtml(report.problem_type || '-')}</td>
                                 <td class="col-priority ${priorityClass}" onclick="viewReportDetail(${report.id})"><span class="priority-icon">${priorityIcon}</span> ${priorityText}</td>
@@ -1357,7 +1367,8 @@
         const isAcknowledged = report.team_leader_acknowledged;
         const isChecked = report.checked_by_assistant === true;
 
-        const displayNumber = globalRankMap[report.id] || report.id;
+        // Report No. = DB ID (consistent across all tabs)
+        const displayNumber = report.id;
         const hasSlip = !!report.slip_id;
 
         let imagesHtml = '';
@@ -1620,11 +1631,8 @@
         const svcMap = { water: 'Water', electricity: 'Electricity', telephone: 'Telephone' };
         const serviceText = svcMap[report.slip_service] || svcMap[report.problem_type] || report.problem_type || '-';
         const statusMap = {
-            issued: 'Issued',
-            accepted: 'Accepted',
-            in_progress: 'In Progress',
-            completed: 'Completed',
-            cancelled: 'Cancelled'
+            issued: 'Issued', accepted: 'Accepted', in_progress: 'In Progress',
+            completed: 'Completed', cancelled: 'Cancelled'
         };
         const statusLabel = statusMap[report.slip_status] || report.slip_status || '-';
         const technicianName = cleanText(getTechnicianName(report.technician_id));
@@ -1643,12 +1651,10 @@
                     <h1>TASK ASSIGNMENT SLIP</h1>
                     <div class="divider"></div><div class="sub-divider"></div>
                 </div>
-
                 <div class="report-id">
                     <div><strong>Slip Number:</strong> ${escapeHtml(report.slip_number || '')}</div>
                     <div><strong>Date Issued:</strong> ${formatDateOnly(report.slip_issue_date || report.created_at)}</div>
                 </div>
-
                 <table>
                     <tr><th>Reference Number</th><td>${escapeHtml(report.slip_complaint_number || '-')}</td></tr>
                     <tr><th>KPI Number</th><td>${escapeHtml(report.slip_kpi_number || '-')}</td></tr>
@@ -1660,7 +1666,6 @@
                     <tr><th>Status</th><td>${escapeHtml(statusLabel)}</td></tr>
                     ${report.slip_notes ? `<tr><th>Notes</th><td style="white-space:pre-wrap;">${escapeHtml(report.slip_notes)}</td></tr>` : ''}
                 </table>
-
                 <div class="signatures">
                     <div class="signature-box">
                         <div class="signature-line"></div>
@@ -1680,7 +1685,8 @@
     }
 
     function generatePrintHTML(report) {
-        const displayNumber = globalRankMap[report.id] || report.id;
+        // Report No. = DB ID (consistent across all tabs)
+        const displayNumber = report.id;
         const reportTypeIcon = report.report_type === 'water' ? '💧' : report.report_type === 'electricity' ? '⚡' : '📞';
         const reportTypeName = report.report_type === 'water' ? 'Water' : report.report_type === 'electricity' ? 'Electricity' : 'Telephone';
         const currentDate = new Date().toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
