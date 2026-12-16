@@ -398,6 +398,71 @@
     }
     .btn-print:hover { transform: translateY(-1px); }
 
+    /* ============ TASK SLIP TAB ============ */
+    .report-tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 3px solid #e9ecef;
+        margin-bottom: 20px;
+        padding: 0;
+        background: #f8f9fa;
+        border-radius: 12px 12px 0 0;
+        overflow: hidden;
+    }
+    .report-tab {
+        flex: 1;
+        background: transparent;
+        border: none;
+        padding: 14px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #6c757d;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -3px;
+    }
+    .report-tab:hover { background: rgba(155,89,182,0.08); color: var(--primary-dark); }
+    .report-tab.active { background: white; color: var(--primary-color); border-bottom-color: var(--primary-color); }
+    .report-tab-content { display: none; }
+    .report-tab-content.active { display: block; }
+
+    .slip-preview {
+        border: 2px dashed var(--primary-color);
+        border-radius: 12px;
+        padding: 20px;
+        background: #faf8fd;
+        font-family: 'Courier New', monospace;
+    }
+    .slip-preview-header { text-align: center; margin-bottom: 15px; }
+    .slip-preview-header h4 { font-size: 14px; font-weight: bold; margin: 0; letter-spacing: 1px; }
+    .slip-preview-header h5 { font-size: 12px; margin: 3px 0; font-weight: normal; }
+    .slip-preview-header .slip-title {
+        font-size: 16px; font-weight: bold; margin-top: 10px;
+        padding: 8px; background: var(--primary-color); color: white;
+        border-radius: 6px; letter-spacing: 2px;
+    }
+    .slip-preview-body { font-size: 12px; }
+    .slip-preview-row { display: flex; margin-bottom: 6px; }
+    .slip-preview-label { width: 140px; font-weight: bold; }
+    .slip-preview-value { flex: 1; }
+    .slip-highlight {
+        background: #fff3cd; padding: 8px; border-radius: 6px;
+        border-left: 4px solid #ffc107; margin: 10px 0;
+        font-weight: bold; font-size: 14px;
+    }
+    .slip-service-badge {
+        padding: 3px 10px; border-radius: 20px;
+        font-size: 10px; font-weight: 600; display: inline-block;
+    }
+    .slip-service-water { background: #e3f2fd; color: #1976d2; }
+    .slip-service-electricity { background: #fff3e0; color: #f57c00; }
+    .slip-service-telephone { background: #e8f5e9; color: #388e3c; }
+
     @media (max-width: 768px) {
         .col-id { width: 35px; min-width: 35px; }
         .col-entity { width: 140px; min-width: 100px; }
@@ -413,6 +478,7 @@
         .reports-table th, .reports-table td { padding: 6px 6px; font-size: 10px; }
         .status-pending, .status-acknowledged { font-size: 8px; padding: 2px 6px; }
         .ack-status-badge { font-size: 8px; padding: 1px 6px; }
+        .report-tab { padding: 10px 12px; font-size: 12px; }
     }
 </style>
 
@@ -663,7 +729,6 @@
         return div.innerHTML;
     }
 
-    // NEW: two-line entity display for departments
     function getEntityDisplayHtml(report) {
         const isDept = report.entity_type === 'department';
         const unitName = report.entity_unit_name || '';
@@ -936,6 +1001,86 @@
         }
     }
 
+    function switchReportTab(tabName) {
+        document.querySelectorAll('.report-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.report-tab-content').forEach(c => c.classList.remove('active'));
+        const tabBtn = document.querySelector(`.report-tab[data-tab="${tabName}"]`);
+        const tabContent = document.getElementById(`tab-${tabName}`);
+        if (tabBtn) tabBtn.classList.add('active');
+        if (tabContent) tabContent.classList.add('active');
+    }
+
+    function renderTaskSlipTab(report) {
+        const hasSlip = !!report.slip_id;
+        if (!hasSlip) return '';
+        const svcMap = { water: '💧 Water', electricity: '⚡ Electricity', telephone: '📞 Telephone' };
+        const svcClass = { water: 'slip-service-water', electricity: 'slip-service-electricity', telephone: 'slip-service-telephone' };
+        const serviceText = svcMap[report.slip_service] || svcMap[report.problem_type] || report.problem_type || '-';
+        const serviceClass = svcClass[report.slip_service || report.problem_type] || '';
+        const statusMap = {
+            issued: '📤 Issued', accepted: '✅ Accepted', in_progress: '🔄 In Progress',
+            completed: '✔️ Completed', cancelled: '❌ Cancelled'
+        };
+        const statusLabel = statusMap[report.slip_status] || report.slip_status || '-';
+
+        return `
+            <div class="slip-preview">
+                <div class="slip-preview-header">
+                    <h4>UNIT KEMUDAHAN ASAS (UKA)</h4>
+                    <h5>Ministry of Education, Brunei Darussalam</h5>
+                    <div class="slip-title">TASK ASSIGNMENT SLIP</div>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <div><strong>Slip No:</strong> ${escapeHtml(report.slip_number || '')}</div>
+                    <div><strong>Date Issued:</strong> ${formatDateOnly(report.slip_issue_date)}</div>
+                </div>
+                <div class="slip-highlight">
+                    <div><strong>REFERENCE NUMBER:</strong> ${escapeHtml(report.slip_complaint_number || '-')}</div>
+                    <div style="margin-top: 5px;"><strong>KPI NUMBER:</strong> ${escapeHtml(report.slip_kpi_number || '-')}</div>
+                </div>
+                <div class="slip-preview-body">
+                    <div class="slip-preview-row">
+                        <div class="slip-preview-label">Location:</div>
+                        <div class="slip-preview-value">${getEntityDisplayHtml(report)} (${report.entity_type === 'school' ? 'School' : 'Department'})</div>
+                    </div>
+                    <div class="slip-preview-row">
+                        <div class="slip-preview-label">Service Type:</div>
+                        <div class="slip-preview-value"><span class="slip-service-badge ${serviceClass}">${serviceText}</span></div>
+                    </div>
+                    <div class="slip-preview-row">
+                        <div class="slip-preview-label">Assigned To:</div>
+                        <div class="slip-preview-value"><strong>${escapeHtml(getTechnicianName(report.technician_id))}</strong></div>
+                    </div>
+                    <div class="slip-preview-row">
+                        <div class="slip-preview-label">Issued By:</div>
+                        <div class="slip-preview-value">${escapeHtml(report.slip_issued_by_name || '-')}</div>
+                    </div>
+                    ${report.slip_due_date ? `<div class="slip-preview-row"><div class="slip-preview-label">Due Date:</div><div class="slip-preview-value"><strong>${formatDateOnly(report.slip_due_date)}</strong></div></div>` : ''}
+                    <div class="slip-preview-row">
+                        <div class="slip-preview-label">Slip Status:</div>
+                        <div class="slip-preview-value">${statusLabel}</div>
+                    </div>
+                    ${report.slip_notes ? `
+                        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed #ccc;">
+                            <strong>Notes:</strong>
+                            <p style="margin: 6px 0; white-space: pre-wrap;">${escapeHtml(report.slip_notes)}</p>
+                        </div>
+                    ` : ''}
+                    <div style="display:flex; justify-content:space-between; margin-top: 30px; gap: 20px;">
+                        <div style="text-align:center; flex:1;">
+                            <div style="border-top: 1px solid #000; padding-top: 6px; margin-top: 30px;">Technician's Signature</div>
+                            <small>${escapeHtml(getTechnicianName(report.technician_id))}</small>
+                        </div>
+                        <div style="text-align:center; flex:1;">
+                            <div style="border-top: 1px solid #000; padding-top: 6px; margin-top: 30px;">Team Leader's Signature</div>
+                            <small>${escapeHtml(report.slip_issued_by_name || '')}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
     async function openReportDetail(id) {
         currentReportId = id;
         try {
@@ -973,6 +1118,7 @@
         const isAcknowledged = report.team_leader_acknowledged;
         const isChecked = report.checked_by_assistant === true;
         const techName = getTechnicianName(report.technician_id);
+        const hasSlip = !!report.slip_id;
 
         let imagesHtml = '';
         if (report.images && report.images.length > 0) {
@@ -997,11 +1143,12 @@
             acknowledgmentHtml = `<div class="alert alert-warning mt-2"><i class="bi bi-clock-history"></i> This report is pending review by the Team Leader.</div>`;
         }
 
-        const html = `
+        const reportTabContent = `
             <div class="report-detail-container">
                 <div class="alert alert-info">
                     <strong>Report #${report.id}</strong> | ${typeName} ${typeIcon}<br>
                     Submitted: ${formatDate(report.created_at)} | Status: ${isAcknowledged ? 'Acknowledged' : 'Pending Review'}
+                    ${hasSlip ? `<br><span class="badge mt-2" style="background: var(--primary-color);"><i class="bi bi-clipboard-check"></i> Linked to Slip: ${escapeHtml(report.slip_number || '')}</span>` : ''}
                 </div>
                 <div class="row mb-2">
                     <div class="col-4 fw-bold">Entity / Unit:</div>
@@ -1041,7 +1188,24 @@
                 <div class="mt-3"><button class="btn-secondary-custom" onclick="showAddCommentModal()"><i class="bi bi-chat-dots"></i> Add Comment</button></div>
             </div>
         `;
-        document.getElementById('modalBody').innerHTML = html;
+
+        let finalHtml = reportTabContent;
+        if (hasSlip) {
+            finalHtml = `
+                <div class="report-tabs">
+                    <button class="report-tab active" data-tab="report" onclick="switchReportTab('report')">
+                        <i class="bi bi-file-text"></i> Report Details
+                    </button>
+                    <button class="report-tab" data-tab="slip" onclick="switchReportTab('slip')">
+                        <i class="bi bi-clipboard-check"></i> Task Slip (${escapeHtml(report.slip_number || '')})
+                    </button>
+                </div>
+                <div class="report-tab-content active" id="tab-report">${reportTabContent}</div>
+                <div class="report-tab-content" id="tab-slip">${renderTaskSlipTab(report)}</div>
+            `;
+        }
+
+        document.getElementById('modalBody').innerHTML = finalHtml;
     }
 
     function showAddCommentModal() {
@@ -1108,6 +1272,64 @@
         const printWindow = window.open('', '_blank', 'width=900,height=700');
         printWindow.document.write(generatePrintHTML(currentReport));
         printWindow.document.close();
+    }
+
+    function generatePrintSlipPage(report) {
+        if (!report.slip_id) return '';
+        const svcMap = { water: 'Water', electricity: 'Electricity', telephone: 'Telephone' };
+        const serviceText = svcMap[report.slip_service] || svcMap[report.problem_type] || report.problem_type || '-';
+        const statusMap = {
+            issued: 'Issued', accepted: 'Accepted', in_progress: 'In Progress',
+            completed: 'Completed', cancelled: 'Cancelled'
+        };
+        const statusLabel = statusMap[report.slip_status] || report.slip_status || '-';
+        const technicianName = cleanText(getTechnicianName(report.technician_id));
+        const issuerName = cleanText(report.slip_issued_by_name || '-');
+        const entityName = cleanText(report.entity_name || report.entity_type || '');
+        const entityUnitName = cleanText(report.entity_unit_name || '');
+        const isDept = report.entity_type === 'department';
+        const hasUnitName = isDept && entityUnitName && entityName && entityUnitName !== entityName;
+
+        return `
+            <div style="page-break-before: always; break-before: page; margin-top: 20px;">
+                <div class="header">
+                    <h2>UNIT KEMUDAHAN ASAS (UKA)</h2>
+                    <h2>Ministry of Education, Brunei Darussalam</h2>
+                    <h4 style="margin: 4px 0; font-weight: normal;">Department of Administration and Services</h4>
+                    <h1>TASK ASSIGNMENT SLIP</h1>
+                    <div class="divider"></div><div class="sub-divider"></div>
+                </div>
+                <div class="report-id">
+                    <div><strong>Slip Number:</strong> ${escapeHtml(report.slip_number || '')}</div>
+                    <div><strong>Date Issued:</strong> ${formatDateOnly(report.slip_issue_date || report.created_at)}</div>
+                </div>
+                <table>
+                    <tr><th>Reference Number</th><td>${escapeHtml(report.slip_complaint_number || '-')}</td></tr>
+                    <tr><th>KPI Number</th><td>${escapeHtml(report.slip_kpi_number || '-')}</td></tr>
+                    <tr><th>Location</th><td>${escapeHtml(hasUnitName ? entityUnitName : entityName)}${hasUnitName ? '<br><span style="font-size:9pt;color:#555;">' + escapeHtml(entityName) + '</span>' : ''} (${report.entity_type === 'school' ? 'School' : 'Department'})</td></tr>
+                    <tr><th>Service Type</th><td>${escapeHtml(serviceText)}</td></tr>
+                    <tr><th>Assigned To</th><td>${escapeHtml(technicianName)}</td></tr>
+                    <tr><th>Issued By</th><td>${escapeHtml(issuerName)}</td></tr>
+                    ${report.slip_due_date ? `<tr><th>Due Date</th><td>${formatDateOnly(report.slip_due_date)}</td></tr>` : ''}
+                    <tr><th>Status</th><td>${escapeHtml(statusLabel)}</td></tr>
+                    ${report.slip_notes ? `<tr><th>Notes</th><td style="white-space:pre-wrap;">${escapeHtml(report.slip_notes)}</td></tr>` : ''}
+                </table>
+                <div class="signatures">
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div><strong>Technician's Signature</strong></div>
+                        <div>Name: ${escapeHtml(technicianName)}</div>
+                        <div>Date: ${formatDateOnly(new Date())}</div>
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div><strong>Team Leader's Signature</strong></div>
+                        <div>Name: ${escapeHtml(issuerName)}</div>
+                        <div>Date: ${formatDateOnly(report.slip_issue_date || report.created_at)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
     }
 
     function generatePrintHTML(report) {
@@ -1261,6 +1483,8 @@
                     <p>This is an official technical report from Unit Kemudahan Asas, Ministry of Education, Brunei Darussalam.</p>
                     <p>Printed on: ${currentDate}</p>
                 </div>
+
+                ${generatePrintSlipPage(report)}
             </div>
             <script>
                 window.onload = function() { window.print(); setTimeout(function() { window.close(); }, 1000); };
