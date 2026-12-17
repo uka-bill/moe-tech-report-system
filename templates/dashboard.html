@@ -16,7 +16,7 @@
         margin-bottom: 0;
         font-size: 14px;
     }
-    
+
     /* Stat Cards */
     .stat-card {
         background: white;
@@ -57,7 +57,7 @@
         margin-top: 8px;
         color: #27ae60;
     }
-    
+
     /* Section Headers */
     .section-header {
         display: flex;
@@ -82,7 +82,7 @@
     .section-header a:hover {
         text-decoration: underline;
     }
-    
+
     /* Report Cards */
     .report-type-card {
         background: white;
@@ -185,8 +185,8 @@
     .view-all:hover {
         background: #f8f5fc;
     }
-    
-    /* Acknowledgement Table - Enhanced with proper colors and borders */
+
+    /* Acknowledgement Table */
     .ack-table-container {
         background: white;
         border-radius: 16px;
@@ -287,7 +287,13 @@
         max-width: 130px;
         display: inline-block;
     }
-    
+
+    /* NEW: two-column identifiers in tables */
+    .col-table-no { width: 45px; min-width: 45px; text-align: center; }
+    .col-report-no { width: 70px; min-width: 70px; text-align: center; }
+    .table-num-cell { font-weight: 600; color: #95a5a6; }
+    .report-no-cell { font-weight: 600; color: #9b59b6; }
+
     /* Quick Actions */
     .quick-actions {
         display: flex;
@@ -314,8 +320,8 @@
         color: #9b59b6;
         transform: translateY(-2px);
     }
-    
-    /* Image Stats - Fixed styling */
+
+    /* Image Stats */
     .image-stats {
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         border-radius: 16px;
@@ -349,7 +355,7 @@
         opacity: 0.9;
         margin-top: 4px;
     }
-    
+
     /* Mapping Images Table */
     .mapping-table-container {
         background: white;
@@ -403,8 +409,8 @@
         background: #f3e5f5;
         color: #6a1b9a;
     }
-    
-    /* ============ NEW: Budget Tile ============ */
+
+    /* Budget Tile */
     .budget-tile {
         background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
         border-radius: 16px;
@@ -490,7 +496,7 @@
         gap: 6px;
         white-space: nowrap;
     }
-    
+
     /* Backup Section */
     .backup-section {
         background: linear-gradient(135deg, #2c3e50 0%, #1a252f 100%);
@@ -557,7 +563,7 @@
         margin-top: 12px;
         display: block;
     }
-    
+
     /* Report type icons */
     .type-icon {
         display: inline-flex;
@@ -567,7 +573,7 @@
     .type-icon.water { color: #17a2b8; }
     .type-icon.electricity { color: #f57c00; }
     .type-icon.telephone { color: #4caf50; }
-    
+
     /* Responsive */
     @media (max-width: 768px) {
         .ack-table th, .ack-table td {
@@ -607,6 +613,8 @@
         .budget-tile-stats {
             justify-content: center;
         }
+        .col-table-no { width: 35px; min-width: 35px; }
+        .col-report-no { width: 55px; min-width: 55px; }
     }
 </style>
 
@@ -724,7 +732,7 @@
     </div>
 </div>
 
-<!-- ============ NEW: Budget Tracking Tile ============ -->
+<!-- Budget Tracking Tile -->
 <div class="section-header">
     <h4><i class="bi bi-cash-coin"></i> Budget Tracking</h4>
     <a href="/budget-tracking">Open Budget Page →</a>
@@ -769,7 +777,8 @@
     <table class="ack-table">
         <thead>
             <tr>
-                <th style="width: 50px;">#</th>
+                <th class="col-table-no">Table #</th>
+                <th class="col-report-no">Report No.</th>
                 <th>Type</th>
                 <th>Location</th>
                 <th>Submitted By</th>
@@ -780,7 +789,7 @@
             </tr>
         </thead>
         <tbody id="pendingTableBody">
-            <tr><td colspan="8" class="text-center py-4">Loading pending reports...</td></tr>
+            <tr><td colspan="9" class="text-center py-4">Loading pending reports...</td></tr>
         </tbody>
     </table>
 </div>
@@ -793,7 +802,8 @@
     <table class="ack-table">
         <thead>
             <tr>
-                <th style="width: 50px;">#</th>
+                <th class="col-table-no">Table #</th>
+                <th class="col-report-no">Report No.</th>
                 <th>Type</th>
                 <th>Location</th>
                 <th>Submitted By</th>
@@ -803,7 +813,7 @@
             </tr>
         </thead>
         <tbody id="acknowledgedTableBody">
-            <tr><td colspan="7" class="text-center py-4">Loading acknowledged reports...</td></tr>
+            <tr><td colspan="8" class="text-center py-4">Loading acknowledged reports...</td></tr>
         </tbody>
     </table>
 </div>
@@ -932,15 +942,14 @@
     let currentUser = null;
     let mappingImagesData = [];
     let techniciansMap = {};
-    let globalRankMap = {};
 
-    // ============ FIXED: Time display functions (no +8 offset) ============
+    // ============ Time display functions ============
     function formatDate(dateString) {
         if (!dateString) return '-';
         const date = new Date(dateString);
         return date.toLocaleDateString('en-GB');
     }
-    
+
     function formatDateTime(dateString) {
         if (!dateString) return '-';
         const date = new Date(dateString);
@@ -949,20 +958,20 @@
             hour: '2-digit', minute: '2-digit'
         });
     }
-    
+
     function escapeHtml(text) {
         if (!text) return '';
         const div = document.createElement('div');
         div.textContent = text;
         return div.innerHTML;
     }
-    
+
     function truncateText(text, maxLength) {
         if (!text) return '-';
         if (text.length <= maxLength) return text;
         return text.substring(0, maxLength) + '...';
     }
-    
+
     function getTypeIcon(type) {
         if (type === 'water') return '<i class="bi bi-droplet" style="color: #17a2b8;"></i>';
         if (type === 'electricity') return '<i class="bi bi-lightning-charge" style="color: #f57c00;"></i>';
@@ -970,21 +979,17 @@
         return '<i class="bi bi-file-text"></i>';
     }
 
-    // UPDATED: robust two-line entity display for departments
     function getEntityDisplayHtml(report) {
         if (!report) return '';
 
-        // Try all possible field names your API might be sending
         let unitName = report.entity_unit_name || report.unit_name || '';
         let deptName = report.entity_name || report.department_name || '';
 
-        // If it's the raw department object (has name and unit_name)
         if (report.name && report.unit_name) {
             unitName = report.unit_name;
             deptName = report.name;
         }
 
-        // Handle the slash fallback (e.g. "Kementerian Pendidikan / Bilik MDF")
         if (!deptName && unitName && unitName.includes('/')) {
             const parts = unitName.split('/');
             if (parts.length >= 2) {
@@ -993,19 +998,17 @@
             }
         }
 
-        // If it's a department and both exist, show two lines
         if ((report.entity_type === 'department' || report.entity_id) && unitName && deptName && unitName !== deptName) {
             return `<strong>${escapeHtml(unitName)}</strong><br><small class="text-muted" style="font-size:10px;">${escapeHtml(deptName)}</small>`;
         }
 
-        // Fallback: just show whatever is available
         return escapeHtml(unitName || deptName || report.entity_type || '');
     }
-    
+
     function goToMappingImages(entityType, entityId) {
         window.location.href = `/mapping?entity_type=${entityType}&entity_id=${entityId}`;
     }
-    
+
     async function loadTechnicians() {
         try {
             const response = await fetch('/api/technicians');
@@ -1017,13 +1020,13 @@
             console.error('Error loading technicians:', error);
         }
     }
-    
+
     function getTechnicianName(techId) {
         if (!techId) return 'Unknown';
         return techniciansMap[techId] || `Technician #${techId}`;
     }
-    
-    // ============ NEW: Load Budget Stats ============
+
+    // ============ Load Budget Stats ============
     async function loadBudgetStats() {
         try {
             const response = await fetch('/api/budget-stats?t=' + Date.now(), { cache: 'no-store' });
@@ -1037,22 +1040,22 @@
             console.error('Error loading budget stats:', error);
         }
     }
-    
+
     async function loadMappingImagesSummary() {
         try {
             const imagesResponse = await fetch('/api/mapping/images');
             let images = await imagesResponse.json();
             if (!images) images = [];
-            
+
             const schoolsResponse = await fetch('/api/schools');
             const departmentsResponse = await fetch('/api/departments');
             const schools = await schoolsResponse.json();
             const departments = await departmentsResponse.json();
-            
+
             const entityMap = {};
             schools.forEach(s => { entityMap[`school_${s.id}`] = { name: s.name, type: 'school' }; });
             departments.forEach(d => { entityMap[`department_${d.id}`] = { name: d.name, type: 'department' }; });
-            
+
             const entityGroups = {};
             images.forEach(img => {
                 const key = `${img.entity_type}_${img.entity_id}`;
@@ -1078,7 +1081,7 @@
                     entityGroups[key].last_edited_by = img.last_edited_by;
                 }
             });
-            
+
             let grouped = Object.values(entityGroups);
             grouped.sort((a, b) => {
                 if (a.uploaded_at && b.uploaded_at) {
@@ -1086,33 +1089,33 @@
                 }
                 return 0;
             });
-            
+
             mappingImagesData = grouped.slice(0, 10);
             displayMappingImagesTable(mappingImagesData);
-            
+
         } catch (error) {
             console.error('Error loading mapping images summary:', error);
-            document.getElementById('mappingImagesTableBody').innerHTML = 
+            document.getElementById('mappingImagesTableBody').innerHTML =
                 '<tr><td colspan="6" class="text-center py-4 text-danger">Error loading mapping images data</td></tr>';
         }
     }
-    
+
     function displayMappingImagesTable(groups) {
         const tbody = document.getElementById('mappingImagesTableBody');
         if (!groups || groups.length === 0) {
             tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No mapping images uploaded yet</td></tr>';
             return;
         }
-        
+
         tbody.innerHTML = groups.map(group => {
-            const entityBadge = group.entity_type === 'school' 
-                ? '<span class="entity-badge school">🏫 School</span>' 
+            const entityBadge = group.entity_type === 'school'
+                ? '<span class="entity-badge school">🏫 School</span>'
                 : '<span class="entity-badge department">🏢 Department</span>';
-            
+
             const uploadedByName = group.uploaded_by ? getTechnicianName(group.uploaded_by) : 'Unknown';
             const lastEditedByName = group.last_edited_by ? getTechnicianName(group.last_edited_by) : null;
             const showLastEdited = lastEditedByName && lastEditedByName !== uploadedByName;
-            
+
             return `
                 <tr onclick="goToMappingImages('${group.entity_type}', ${group.entity_id})" style="cursor: pointer;">
                     <td><strong>${truncateText(escapeHtml(group.entity_name), 40)}</strong></td>
@@ -1121,46 +1124,37 @@
                     <td>${escapeHtml(uploadedByName)}</td>
                     <td>${formatDateTime(group.uploaded_at)}</td>
                     <td>
-                        ${showLastEdited ? `${escapeHtml(lastEditedByName)}<br><small class="text-muted">${formatDateTime(group.last_edited_at)}</small>` : 
+                        ${showLastEdited ? `${escapeHtml(lastEditedByName)}<br><small class="text-muted">${formatDateTime(group.last_edited_at)}</small>` :
                           (group.last_edited_at ? `<small class="text-muted">${formatDateTime(group.last_edited_at)}</small>` : '—')}
                     </td>
                 </tr>
             `;
         }).join('');
     }
-    
+
     async function loadDashboardData() {
         try {
             const reportsResponse = await fetch('/api/technical-reports?t=' + Date.now(), { cache: 'no-store' });
             allReports = await reportsResponse.json();
-            
-            const sortedReports = [...allReports].sort((a, b) => {
-                return new Date(b.created_at) - new Date(a.created_at);
-            });
-            globalRankMap = {};
-            const total = sortedReports.length;
-            sortedReports.forEach((report, index) => {
-                globalRankMap[report.id] = total - index;
-            });
-            
+
             const techsResponse = await fetch('/api/technicians');
             const technicians = await techsResponse.json();
             const techMap = {};
             technicians.forEach(t => { techMap[t.id] = t.name; });
-            
+
             const waterReports = allReports.filter(r => r.report_type === 'water');
             const electricityReports = allReports.filter(r => r.report_type === 'electricity');
             const telephoneReports = allReports.filter(r => r.report_type === 'telephone');
             const pendingReports = allReports.filter(r => !r.team_leader_acknowledged);
             const acknowledgedReports = allReports.filter(r => r.team_leader_acknowledged);
-            
+
             document.getElementById('totalReports').textContent = allReports.length;
             document.getElementById('pendingReports').textContent = pendingReports.length;
             document.getElementById('acknowledgedReports').textContent = acknowledgedReports.length;
             document.getElementById('waterTotal').textContent = waterReports.length;
             document.getElementById('electricityTotal').textContent = electricityReports.length;
             document.getElementById('telephoneTotal').textContent = telephoneReports.length;
-            
+
             const last7Days = allReports.filter(r => {
                 const date = new Date(r.created_at);
                 const weekAgo = new Date();
@@ -1168,40 +1162,40 @@
                 return date >= weekAgo;
             });
             document.getElementById('trendText').innerHTML = `<i class="bi bi-arrow-up"></i> ${last7Days.length} in last 7 days`;
-            
+
             displayRecentByType(waterReports.slice(0, 10), 'waterReportsList', '💧');
             displayRecentByType(electricityReports.slice(0, 10), 'electricityReportsList', '⚡');
             displayRecentByType(telephoneReports.slice(0, 10), 'telephoneReportsList', '📞');
-            
+
             displayPendingTable(pendingReports.slice(0, 10), techMap);
             displayAcknowledgedTable(acknowledgedReports.slice(0, 10), techMap);
-            
+
             await loadImageStats();
             await loadMappingImagesSummary();
             await loadBudgetStats();
-            
+
         } catch (error) {
             console.error('Error loading dashboard data:', error);
         }
     }
-    
+
+    // ============ UPDATED: cards show Report No. (DB ID) ============
     function displayRecentByType(reports, containerId, icon) {
         const container = document.getElementById(containerId);
         if (!reports || reports.length === 0) {
             container.innerHTML = '<div class="text-center py-3 text-muted">No reports found</div>';
             return;
         }
-        
+
         container.innerHTML = reports.map(report => {
             const isPending = !report.team_leader_acknowledged;
             const statusClass = isPending ? 'status-pending' : 'status-acknowledged';
             const statusText = isPending ? 'Pending' : 'Acknowledged';
-            const rank = globalRankMap[report.id] || '?';
-            
+
             return `
                 <div class="report-item" onclick="viewReport(${report.id})">
                     <div class="report-info">
-                        <div class="report-id">#${rank} ${icon}</div>
+                        <div class="report-id">#${report.id} ${icon}</div>
                         <div class="report-location">${getEntityDisplayHtml(report)}</div>
                         <div class="report-date">${formatDate(report.created_at)}</div>
                     </div>
@@ -1212,18 +1206,22 @@
             `;
         }).join('');
     }
-    
+
+    // ============ UPDATED: two-column layout (Table # + Report No.) ============
     function displayPendingTable(reports, techMap) {
         const tbody = document.getElementById('pendingTableBody');
         if (!reports || reports.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">✅ No pending reports</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4">✅ No pending reports</td></tr>';
             return;
         }
-        
+
         const user = window.getCurrentUser();
         const canAcknowledge = user && user.isAuthorized === true;
-        
-        tbody.innerHTML = reports.map(report => {
+        const total = reports.length;
+
+        tbody.innerHTML = reports.map((report, index) => {
+            // Table # : Option A (top newest = highest N, bottom oldest = 1)
+            const tableNumber = total - index;
             const typeIcon = getTypeIcon(report.report_type);
             let priorityClass = '';
             let priorityText = '';
@@ -1237,11 +1235,11 @@
                 priorityClass = 'priority-low';
                 priorityText = 'LOW';
             }
-            const rank = globalRankMap[report.id] || '?';
-            
+
             return `
                 <tr onclick="viewReport(${report.id})">
-                    <td style="font-weight: 600; color: #9b59b6;">#${rank}</td>
+                    <td class="table-num-cell col-table-no">${tableNumber}</td>
+                    <td class="report-no-cell col-report-no">#${report.id}</td>
                     <td><span class="type-icon">${typeIcon} ${report.report_type}</span></td>
                     <td>${getEntityDisplayHtml(report)}</td>
                     <td>${escapeHtml(techMap[report.technician_id] || 'Unknown')}</td>
@@ -1255,21 +1253,25 @@
             `;
         }).join('');
     }
-    
+
     function displayAcknowledgedTable(reports, techMap) {
         const tbody = document.getElementById('acknowledgedTableBody');
         if (!reports || reports.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4">No acknowledged reports yet</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4">No acknowledged reports yet</td></tr>';
             return;
         }
-        
-        tbody.innerHTML = reports.map(report => {
+
+        const total = reports.length;
+
+        tbody.innerHTML = reports.map((report, index) => {
+            // Table # : Option A (top newest = highest N, bottom oldest = 1)
+            const tableNumber = total - index;
             const typeIcon = getTypeIcon(report.report_type);
-            const rank = globalRankMap[report.id] || '?';
-            
+
             return `
                 <tr onclick="viewReport(${report.id})">
-                    <td style="font-weight: 600; color: #9b59b6;">#${rank}</td>
+                    <td class="table-num-cell col-table-no">${tableNumber}</td>
+                    <td class="report-no-cell col-report-no">#${report.id}</td>
                     <td><span class="type-icon">${typeIcon} ${report.report_type}</span></td>
                     <td>${getEntityDisplayHtml(report)}</td>
                     <td>${escapeHtml(techMap[report.technician_id] || 'Unknown')}</td>
@@ -1280,21 +1282,21 @@
             `;
         }).join('');
     }
-    
+
     async function loadImageStats() {
         try {
             const imagesResponse = await fetch('/api/mapping/images');
             let images = await imagesResponse.json();
             if (!images) images = [];
-            
+
             const schoolsResponse = await fetch('/api/schools');
             const departmentsResponse = await fetch('/api/departments');
             const schools = await schoolsResponse.json();
             const departments = await departmentsResponse.json();
-            
+
             const schoolImages = {};
             const deptImages = {};
-            
+
             images.forEach(img => {
                 if (img.entity_type === 'school') {
                     schoolImages[img.entity_id] = (schoolImages[img.entity_id] || 0) + 1;
@@ -1302,11 +1304,11 @@
                     deptImages[img.entity_id] = (deptImages[img.entity_id] || 0) + 1;
                 }
             });
-            
+
             const schoolsWithImagesCount = Object.keys(schoolImages).length;
             const departmentsWithImagesCount = Object.keys(deptImages).length;
             const totalImages = images.length;
-            
+
             let maxCount = 0;
             let topEntity = '-';
             for (const [id, count] of Object.entries(schoolImages)) {
@@ -1323,22 +1325,22 @@
                     topEntity = dept ? dept.name : `Department #${id}`;
                 }
             }
-            
+
             document.getElementById('totalImages').textContent = totalImages;
             document.getElementById('totalImages2').textContent = totalImages;
             document.getElementById('schoolsWithImages').textContent = schoolsWithImagesCount;
             document.getElementById('departmentsWithImages').textContent = departmentsWithImagesCount;
             document.getElementById('topImageEntity').innerHTML = topEntity !== '-' ? `<span class="entity-name-small">${truncateText(escapeHtml(topEntity), 25)} (${maxCount})</span>` : '-';
-            
+
         } catch (error) {
             console.error('Error loading image stats:', error);
         }
     }
-    
+
     function viewReport(id) {
         window.location.href = `/reports?id=${id}`;
     }
-    
+
     async function acknowledgeReport(id) {
         const user = window.getCurrentUser();
         if (!user || user.isAuthorized !== true) {
@@ -1349,10 +1351,10 @@
             }
             return;
         }
-        
+
         const notes = prompt('Enter acknowledgment notes (optional):');
         if (notes === null) return;
-        
+
         try {
             const response = await fetch(`/api/technical-reports/${id}/acknowledge`, {
                 method: 'POST',
@@ -1372,28 +1374,28 @@
             else alert('Error acknowledging report');
         }
     }
-    
+
     async function backupData() {
         const user = window.getCurrentUser();
         const canBackup = user && (user.isAuthorized === true || user.role === 'senior_technician' || user.canEditTechnicians === true);
-        
+
         if (!canBackup) {
             if (window.showToast) window.showToast('Only Team Leaders and Senior Technicians can perform backup', 'error');
             else alert('Only Team Leaders and Senior Technicians can perform backup');
             return;
         }
-        
+
         if (window.showToast) window.showToast('Creating backup...', 'info');
-        
+
         try {
             const response = await fetch(`/api/backup?user_id=${user.id}`);
             const result = await response.json();
-            
+
             if (result.success) {
                 const backupData = result.data;
                 const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
                 const filename = `moe_backup_${timestamp}.json`;
-                
+
                 const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1403,7 +1405,7 @@
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(url);
-                
+
                 document.getElementById('lastBackupInfo').innerHTML = `Last backup: ${new Date().toLocaleString()}`;
                 if (window.showToast) window.showToast('Backup created successfully!', 'success');
             } else {
@@ -1416,98 +1418,98 @@
             else alert('Error creating backup');
         }
     }
-    
+
     function openImageBackupModal() {
         const user = window.getCurrentUser();
         const canBackup = user && (user.isAuthorized === true || user.role === 'senior_technician' || user.canEditTechnicians === true);
-        
+
         if (!canBackup) {
             if (window.showToast) window.showToast('Only Team Leaders and Senior Technicians can perform backup', 'error');
             else alert('Only Team Leaders and Senior Technicians can perform backup');
             return;
         }
-        
+
         const now = new Date();
         document.getElementById('imgBackupYear').value = String(now.getFullYear());
         document.getElementById('imgBackupMonth').value = String(now.getMonth() + 1);
-        
+
         new bootstrap.Modal(document.getElementById('imageBackupModal')).show();
     }
-    
+
     function startImageBackup() {
         const user = window.getCurrentUser();
         if (!user || !user.id) {
             if (window.showToast) window.showToast('Please login first', 'error');
             return;
         }
-        
+
         const year = document.getElementById('imgBackupYear').value;
         const month = document.getElementById('imgBackupMonth').value;
-        
+
         const url = `/api/backup-images?user_id=${user.id}&year=${year}&month=${month}`;
-        
+
         bootstrap.Modal.getInstance(document.getElementById('imageBackupModal')).hide();
-        
+
         if (window.showToast) window.showToast('Preparing download... Please wait.', 'info');
-        
+
         const link = document.createElement('a');
         link.href = url;
         link.style.display = 'none';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        
+
         setTimeout(() => {
             if (window.showToast) window.showToast('Download started', 'success');
         }, 1500);
     }
-    
+
     async function restoreData() {
         const user = window.getCurrentUser();
         const canRestore = user && (user.isAuthorized === true || user.role === 'senior_technician' || user.canEditTechnicians === true);
-        
+
         if (!canRestore) {
             if (window.showToast) window.showToast('Only Team Leaders and Senior Technicians can perform restore', 'error');
             else alert('Only Team Leaders and Senior Technicians can perform restore');
             return;
         }
-        
+
         const confirmed = confirm(
             '⚠️ WARNING: Restoring will REPLACE all current data with the backup data.\n\n' +
             'This action cannot be undone. Please ensure you have a current backup first.\n\n' +
             'Are you sure you want to continue?'
         );
-        
+
         if (!confirmed) return;
-        
+
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.accept = '.json';
         fileInput.onchange = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            
+
             const reader = new FileReader();
             reader.onload = async (event) => {
                 try {
                     const backupData = JSON.parse(event.target.result);
-                    
+
                     if (!backupData._backup_info) {
                         if (window.showToast) window.showToast('Invalid backup file format', 'error');
                         else alert('Invalid backup file format');
                         return;
                     }
-                    
+
                     if (window.showToast) window.showToast('Restoring data... This may take a moment', 'info');
-                    
+
                     const response = await fetch('/api/restore', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ backup_data: backupData, user_id: user.id })
                     });
-                    
+
                     const result = await response.json();
-                    
+
                     if (result.success) {
                         if (window.showToast) window.showToast('Restore successful!', 'success');
                         setTimeout(() => {
@@ -1525,10 +1527,10 @@
             };
             reader.readAsText(file);
         };
-        
+
         fileInput.click();
     }
-    
+
     // Initialize
     loadTechnicians();
     loadDashboardData();
